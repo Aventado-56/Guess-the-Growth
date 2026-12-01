@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compound Clash — Time vs. Rate Finance Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #090d16;
+      --bg-panel: #111827;
+      --bg-card: #161f33;
+      --accent-emerald: #10b981;
+      --accent-cyan: #06b6d4;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-canvas);
+      color: #f8fafc;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(6, 182, 212, 0.08) 0%, transparent 45%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Card hover and selection animations */
+    .option-card {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .option-card:not(.disabled-card):hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.65);
+      box-shadow: 0 14px 32px -10px rgba(6, 182, 212, 0.28);
+    }
+    .option-card:not(.disabled-card):active {
+      transform: translateY(0px) scale(0.985);
+    }
+
+    @keyframes pulseUrgent {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+    .timer-urgent {
+      animation: pulseUrgent 0.55s infinite;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shake 0.36s ease-in-out;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="flex flex-col justify-between antialiased selection:bg-emerald-500/30">
+
+  <!-- Top Navigation / Status Header -->
+  <header class="w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 cursor-pointer" id="brandHomeBtn" title="Return to Setup">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-extrabold tracking-tight text-lg bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">COMPOUND</span>
+          <span class="font-extrabold tracking-tight text-lg text-emerald-400">CLASH</span>
+        </div>
+      </div>
+
+      <!-- Active Game HUD Pills (hidden on setup screen) -->
+      <div id="activeHud" class="hidden items-center gap-2 sm:gap-4 text-xs sm:text-sm">
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-1.5">
+          <span class="text-slate-400">Round</span>
+          <span id="hudRound" class="font-mono-num font-bold text-white">1/10</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-1.5">
+          <span class="text-slate-400">Streak</span>
+          <span id="hudStreak" class="font-mono-num font-bold text-amber-400">0🔥</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-emerald-500/30 flex items-center gap-1.5">
+          <span class="text-slate-400">Score</span>
+          <span id="hudScore" class="font-mono-num font-bold text-emerald-400">0</span>
+        </div>
+      </div>
+
+      <!-- Right Controls: Sound Toggle & Quit -->
+      <div class="flex items-center gap-2">
+        <button id="soundToggleBtn" class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition" aria-label="Toggle Sound" title="Toggle Sound Effects">
+          <!-- Speaker On Icon -->
+          <svg id="iconSoundOn" class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <!-- Speaker Off Icon -->
+          <svg id="iconSoundOff" class="w-5 h-5 text-slate-500 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+        <button id="quitGameBtn" class="hidden px-3 py-2 rounded-xl bg-slate-900 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-500/40 text-xs font-semibold text-slate-300 hover:text-rose-300 transition">
+          End
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col justify-center">
+
+    <!-- ==================== SCREEN 1: SETUP / LOBBY ==================== -->
+    <section id="setupScreen" class="animate-pop-in space-y-6">
+      <div class="text-center max-w-2xl mx-auto space-y-3">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold tracking-wide uppercase">
+          <span>$1,000 Starting Principal</span>
+          <span>•</span>
+          <span>Beat the Clock</span>
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+          Rate vs. Time: <span class="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">Which Grows More?</span>
+        </h1>
+        <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+          3% for 5 years vs. 5% for 3 years—both multiply to 15, yet compounding breaks the tie. Train your financial intuition before time runs out.
+        </p>
+      </div>
+
+      <!-- Configuration Card -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl space-y-6">
+        
+        <!-- 1. Difficulty Selection -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Select Difficulty & Timer</label>
+            <span id="difficultyDescBadge" class="text-xs font-medium text-cyan-400">5s clock • Dynamic tightening gaps</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="difficultyGroup">
+            <button type="button" data-diff="easy" class="diff-btn text-left p-4 rounded-2xl border border-slate-800 bg-slate-950/60 hover:border-slate-700 transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-white">Easy</span>
+                <span class="font-mono-num text-xs px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold">10s</span>
+              </div>
+              <p class="text-xs text-slate-400">Wider outcome gaps to build core intuition.</p>
+            </button>
+
+            <button type="button" data-diff="normal" class="diff-btn active-diff text-left p-4 rounded-2xl border-2 border-cyan-500 bg-cyan-500/10 transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-white">Normal</span>
+                <span class="font-mono-num text-xs px-2 py-0.5 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold">5s</span>
+              </div>
+              <p class="text-xs text-slate-300">Balanced matchups that narrow as your streak grows.</p>
+            </button>
+
+            <button type="button" data-diff="hard" class="diff-btn text-left p-4 rounded-2xl border border-slate-800 bg-slate-950/60 hover:border-slate-700 transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-white">Hard</span>
+                <span class="font-mono-num text-xs px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-400 font-bold">3s</span>
+              </div>
+              <p class="text-xs text-slate-400">Razor-thin "trap" pairs where rate × time nearly ties.</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Game Modifiers / Twists -->
+        <div class="pt-2 border-t border-slate-800/80">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">2. Game Twists & Format</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            
+            <!-- Choice Count Toggle -->
+            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-semibold text-sm text-white">Choices</div>
+                <div class="text-xs text-slate-400">2 or 3 cards</div>
+              </div>
+              <div class="flex rounded-xl bg-slate-900 p-1 border border-slate-800">
+                <button type="button" id="optCount2" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition">2</button>
+                <button type="button" id="optCount3" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">3</button>
+              </div>
+            </div>
+
+            <!-- Monthly Contribution Toggle -->
+            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-semibold text-sm text-white">Monthly Add</div>
+                <div class="text-xs text-slate-400">+$50/mo boost</div>
+              </div>
+              <button type="button" id="toggleMonthlyBtn" role="switch" aria-checked="false" class="w-12 h-7 rounded-full bg-slate-800 p-1 transition-colors flex items-center shrink-0">
+                <span id="toggleMonthlyKnob" class="w-5 h-5 rounded-full bg-slate-400 transition-transform transform translate-x-0"></span>
+              </button>
+            </div>
+
+            <!-- Session Length Toggle -->
+            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-semibold text-sm text-white">Length</div>
+                <div class="text-xs text-slate-400">10 or endless</div>
+              </div>
+              <div class="flex rounded-xl bg-slate-900 p-1 border border-slate-800">
+                <button type="button" id="mode10Rounds" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition">10</button>
+                <button type="button" id="modeEndless" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">∞</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Start CTA -->
+        <div class="pt-2">
+          <button id="startGameBtn" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-base sm:text-lg tracking-wide shadow-xl shadow-emerald-500/20 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
+            <span>START CLASH</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+            </svg>
+          </button>
+          <p class="text-center text-xs text-slate-500 mt-3">
+            Tip: Use keyboard keys <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">1</kbd>, <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">2</kbd>, <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">3</kbd> or <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">←</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">→</kbd> to answer fast!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: ACTIVE GAMEPLAY ==================== -->
+    <section id="gameScreen" class="hidden space-y-5">
+      
+      <!-- Scenario Context Banner & Countdown Timer -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono-num text-xs font-bold">
+              Principal: $1,000
+            </span>
+            <span id="monthlyBadge" class="hidden px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono-num text-xs font-bold">
+              + $50 / mo
+            </span>
+            <span id="difficultyTag" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold capitalize">
+              Normal
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Time Left</span>
+            <span id="timerText" class="font-mono-num text-xl sm:text-2xl font-extrabold text-cyan-400 w-16 text-right">5.0s</span>
+          </div>
+        </div>
+
+        <!-- Smooth Progress Bar -->
+        <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+          <div id="timerBar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full transition-none" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Prompt Question -->
+      <div class="text-center">
+        <h2 id="roundPromptTitle" class="text-lg sm:text-2xl font-bold text-white">
+          Which option yields more money?
+        </h2>
+      </div>
+
+      <!-- Option Cards Grid -->
+      <div id="cardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        <!-- Cards injected dynamically -->
+      </div>
+
+      <!-- Instant Reveal & Insight Drawer -->
+      <div id="revealPanel" class="hidden animate-pop-in bg-slate-900 border border-slate-700/90 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div class="flex items-center gap-3">
+            <div id="revealBadgeIcon" class="w-11 h-11 rounded-2xl flex items-center justify-center font-extrabold text-xl shrink-0">
+              ✓
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 id="revealHeadline" class="text-lg sm:text-xl font-extrabold text-white">Spot On!</h3>
+                <span id="revealPointsPill" class="font-mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">+140 pts</span>
+              </div>
+              <p id="revealInsightText" class="text-xs sm:text-sm text-slate-300 mt-0.5">
+                Same rate × time (15), but extra years of compounding win!
+              </p>
+            </div>
+          </div>
+
+          <button id="nextRoundBtn" class="px-6 py-3 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-sm tracking-wide transition shadow-lg shadow-emerald-500/20 shrink-0 flex items-center justify-center gap-2">
+            <span id="nextRoundBtnText">Next Round</span>
+            <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-950/20 text-slate-950 font-mono text-xs">Space</kbd>
+          </button>
+        </div>
+
+        <!-- Visual Comparison Bars -->
+        <div id="comparisonBarsContainer" class="space-y-3 pt-1">
+          <!-- Bars injected dynamically -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== SCREEN 3: END-OF-GAME SUMMARY ==================== -->
+    <section id="summaryScreen" class="hidden animate-pop-in space-y-6">
+      <div class="bg-slate-900/95 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+        
+        <div class="text-center space-y-2">
+          <span id="summaryRankBadge" class="inline-block px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+            Compounding Strategist
+          </span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Session Complete!</h2>
+          <p id="summarySubtitle" class="text-sm text-slate-400">Here is how your mental math stacked up against exponential growth.</p>
+        </div>
+
+        <!-- Primary Stats Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-center">
+            <div class="text-xs text-slate-400 uppercase font-semibold mb-1">Total Score</div>
+            <div id="statTotalScore" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-emerald-400">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-center">
+            <div class="text-xs text-slate-400 uppercase font-semibold mb-1">Accuracy</div>
+            <div id="statAccuracy" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-cyan-400">0%</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-center">
+            <div class="text-xs text-slate-400 uppercase font-semibold mb-1">Best Streak</div>
+            <div id="statBestStreak" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-amber-400">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-center">
+            <div class="text-xs text-slate-400 uppercase font-semibold mb-1">Avg Speed</div>
+            <div id="statAvgTime" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-white">0.0s</div>
+          </div>
+        </div>
+
+        <!-- Closest Call Recap Box -->
+        <div id="closestCallCard" class="p-5 rounded-2xl bg-gradient-to-br from-slate-950 to-slate-900 border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              Closest Call of the Game
+            </span>
+            <span id="closestCallSpread" class="font-mono-num text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">
+              Spread: $0.00
+            </span>
+          </div>
+          <div id="closestCallDetails" class="text-sm text-slate-200 leading-relaxed">
+            Play a round to see your closest matchup!
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button id="playAgainBtn" class="flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/20 transition">
+            Play Again
+          </button>
+          <button id="backToSetupBtn" class="py-4 px-6 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-base transition">
+            Change Settings
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Subtle Footer -->
+  <footer class="w-full py-4 text-center text-xs text-slate-500 border-t border-slate-900/80">
+    Compound Clash • Built to sharpen rate vs. time financial intuition
+  </footer>
+
+  <script>
+    /**
+     * COMPOUND CLASH
+     * Complete single-file personal finance game engine.
+     */
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. WEB AUDIO SYNTHESIZER (No external URLs)
+      // ==========================================
+      class SoundFX {
+        constructor() {
+          this.enabled = true;
+          this.ctx = null;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        playTone(freq, type, duration, delay = 0, volume = 0.12) {
+          if (!this.enabled) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+
+            gain.gain.setValueAtTime(0.001, this.ctx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(volume, this.ctx.currentTime + delay + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + delay + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(this.ctx.currentTime + delay);
+            osc.stop(this.ctx.currentTime + delay + duration + 0.02);
+          } catch (e) {
+            // Ignore audio errors on restricted browsers
+          }
+        }
+
+        correct(streak) {
+          const pitchBoost = Math.min(streak * 22, 180);
+          this.playTone(523.25 + pitchBoost, 'triangle', 0.14, 0, 0.14);
+          this.playTone(659.25 + pitchBoost, 'triangle', 0.22, 0.08, 0.15);
+        }
+
+        wrong() {
+          this.playTone(220, 'sawtooth', 0.18, 0, 0.1);
+          this.playTone(175, 'sawtooth', 0.28, 0.1, 0.1);
+        }
+
+        tick() {
+          this.playTone(880, 'sine', 0.045, 0, 0.05);
+        }
+
+        click() {
+          this.playTone(600, 'sine', 0.05, 0, 0.07);
+        }
+
+        finish() {
+          this.playTone(523.25, 'triangle', 0.15, 0, 0.13);
+          this.playTone(659.25, 'triangle', 0.15, 0.1, 0.13);
+          this.playTone(783.99, 'triangle', 0.15, 0.2, 0.13);
+          this.playTone(1046.5, 'triangle', 0.35, 0.3, 0.15);
+        }
+      }
+
+      const sfx = new SoundFX();
+
+      // ==========================================
+      // 2. GAME CONFIGURATION & STATE
+      // ==========================================
+      const PRINCIPAL = 1000;
+      const MONTHLY_CONTRIBUTION = 50;
+
+      const DIFFICULTY_CONFIG = {
+        easy: {
+          label: 'Easy',
+          seconds: 10,
+          desc: '10s clock • Wider outcome gaps',
+          minGapPct: 0.08,  // At least 8% spread between winner and runner-up
+          maxGapPct: 0.45
+        },
+        normal: {
+          label: 'Normal',
+          seconds: 5,
+          desc: '5s clock • Dynamic tightening gaps',
+          minGapPct: 0.015, // Narrows dynamically with streak
+          maxGapPct: 0.18
+        },
+        hard: {
+          label: 'Hard',
+          seconds: 3,
+          desc: '3s clock • Razor-thin near-tie traps',
+          minGapPct: 0.002, // As close as 0.2% difference!
+          maxGapPct: 0.045
+        }
+      };
+
+      const state = {
+        settings: {
+          difficulty: 'normal',
+          choiceCount: 2,        // 2 or 3
+          monthlyAddOn: false,
+          totalRounds: 10        // 10 or Infinity
+        },
+        session: {
+          round: 0,
+          score: 0,
+          streak: 0,
+          bestStreak: 0,
+          correctCount: 0,
+          reactionTimes: [],
+          history: [],
+          recentMatchupKeys: [], // Normalized signatures of recent rounds to prevent repeats
+          currentOptions: [],
+          winnerIndex: -1,
+          roundActive: false,
+          roundStartTime: 0,
+          timerDuration: 5,
+          rafId: null,
+          lastTickSecond: null
+        }
+      };
+
+      // ==========================================
+      // 3. FINANCIAL MATH & SMART PAIR GENERATOR
+      // ==========================================
+
+      /**
+       * Calculates final portfolio value on $1,000 principal using compound growth,
+       * plus optional $50/month recurring contribution.
+       */
+      function calculateFinalValue(ratePct, years, hasMonthly) {
+        const r = ratePct / 100;
+        const principalGrowth = PRINCIPAL * Math.pow(1 + r, years);
+        let monthlyGrowth = 0;
+
+        if (hasMonthly) {
+          const monthlyRate = Math.pow(1 + r, 1 / 12) - 1;
+          const months = years * 12;
+          monthlyGrowth = MONTHLY_CONTRIBUTION * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate);
+        }
+
+        return principalGrowth + monthlyGrowth;
+      }
+
+      /**
+       * Helper to construct a fully populated option object from rate & years.
+       */
+      function buildOption(rate, years) {
+        const finalValue = calculateFinalValue(rate, years, state.settings.monthlyAddOn);
+        const totalInvested = PRINCIPAL + (state.settings.monthlyAddOn ? MONTHLY_CONTRIBUTION * 12 * years : 0);
+        const gainPct = ((finalValue - totalInvested) / totalInvested) * 100;
+        return {
+          rate,
+          years,
+          finalValue,
+          totalInvested,
+          gainPct
+        };
+      }
+
+      /**
+       * Creates a canonical, order-independent key for a matchup (e.g., "3@5|5@3").
+       */
+      function getMatchupSignature(options) {
+        return options
+          .map(o => `${o.rate}@${o.years}`)
+          .sort()
+          .join('|');
+      }
+
+      // Expanded rate & year pools so there are hundreds of valid distinct matchups
+      const RATE_POOL = [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10, 11, 12, 13, 14, 15];
+      const YEAR_POOL = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 25];
+
+      /**
+       * Generates a single scenario candidate { rate, years, finalValue, totalInvested, gainPct }
+       */
+      function createCandidate() {
+        const rate = RATE_POOL[Math.floor(Math.random() * RATE_POOL.length)];
+        const years = YEAR_POOL[Math.floor(Math.random() * YEAR_POOL.length)];
+        return buildOption(rate, years);
+      }
+
+      /**
+       * Generates 2 or 3 distinct options tailored to difficulty & current streak.
+       * Enforces non-repetition against recentMatchupKeys and guarantees no exact ties.
+       */
+      function generateRoundOptions() {
+        const diff = DIFFICULTY_CONFIG[state.settings.difficulty];
+        const count = state.settings.choiceCount;
+        const recentKeys = state.session.recentMatchupKeys;
+        const lastKey = recentKeys.length > 0 ? recentKeys[recentKeys.length - 1] : null;
+
+        // Dynamically tighten the spread window as streak increases
+        const streakFactor = Math.min(state.session.streak * 0.1, 0.7);
+        const targetMinGap = diff.minGapPct * (1 - streakFactor * 0.35);
+        const targetMaxGap = Math.max(targetMinGap * 2.2, diff.maxGapPct * (1 - streakFactor));
+
+        let chosenSet = null;
+        let fallbackFreshSet = null;
+
+        for (let attempt = 0; attempt < 600; attempt++) {
+          const candidates = [];
+          const useSwapSeed = (state.settings.difficulty !== 'easy' && attempt < 150 && Math.random() < 0.35);
+
+          if (useSwapSeed) {
+            const swapRates = [3, 4, 5, 6, 7, 8, 9, 10];
+            const r1 = swapRates[Math.floor(Math.random() * swapRates.length)];
+            const delta = Math.floor(Math.random() * 6) + 2;
+            const y1 = Math.min(20, r1 + delta);
+            candidates.push(buildOption(r1, y1));
+            candidates.push(buildOption(y1, r1));
+            if (count === 3) {
+              candidates.push(createCandidate());
+            }
+          } else {
+            for (let i = 0; i < count; i++) {
+              candidates.push(createCandidate());
+            }
+          }
+
+          // Validate pairwise trade-offs: no identical pairs, no trivial dominance, no penny ties
+          let validPairwise = true;
+          for (let i = 0; i < candidates.length; i++) {
+            for (let j = i + 1; j < candidates.length; j++) {
+              const a = candidates[i];
+              const b = candidates[j];
+              if (a.rate === b.rate && a.years === b.years) {
+                validPairwise = false;
+                break;
+              }
+              if ((a.rate >= b.rate && a.years >= b.years) || (b.rate >= a.rate && b.years >= a.years)) {
+                validPairwise = false;
+                break;
+              }
+              if (Math.abs(a.finalValue - b.finalValue) < 1.5) {
+                validPairwise = false;
+                break;
+              }
+            }
+            if (!validPairwise) break;
+          }
+
+          if (!validPairwise) continue;
+
+          // Check duplicate history
+          const sig = getMatchupSignature(candidates);
+          if (sig === lastKey || recentKeys.includes(sig)) {
+            continue;
+          }
+
+          const sorted = [...candidates].sort((a, b) => b.finalValue - a.finalValue);
+          const gapPct = (sorted[0].finalValue - sorted[1].finalValue) / sorted[1].finalValue;
+
+          if (gapPct >= targetMinGap && gapPct <= targetMaxGap) {
+            chosenSet = candidates;
+            break;
+          }
+
+          // Store any valid unseen matchup within broad bounds in case narrow window is tight
+          if (!fallbackFreshSet && gapPct >= 0.002 && gapPct <= 0.55) {
+            fallbackFreshSet = candidates;
+          }
+        }
+
+        if (!chosenSet) {
+          if (fallbackFreshSet) {
+            chosenSet = fallbackFreshSet;
+          } else {
+            // Deterministic varied backup rotating by round number so it never repeats
+            const rBase = 3 + (state.session.round % 6);
+            const yBase = rBase + 3 + (state.session.round % 4);
+            chosenSet = [buildOption(rBase, yBase), buildOption(yBase, rBase)];
+            if (count === 3) {
+              chosenSet.push(buildOption(rBase + 1, yBase - 1));
+            }
+          }
+        }
+
+        // Record signature in rolling history queue (keep last 20 matchups)
+        const finalSig = getMatchupSignature(chosenSet);
+        state.session.recentMatchupKeys.push(finalSig);
+        if (state.session.recentMatchupKeys.length > 20) {
+          state.session.recentMatchupKeys.shift();
+        }
+
+        // Shuffle final display order
+        for (let i = chosenSet.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [chosenSet[i], chosenSet[j]] = [chosenSet[j], chosenSet[i]];
+        }
+
+        return chosenSet;
+      }
+
+      /**
+       * Generates a crisp, educational 1-line explanation of WHY the winner won.
+       */
+      function buildInsightExplanation(options, winnerIdx) {
+        const winner = options[winnerIdx];
+        const others = options.filter((_, idx) => idx !== winnerIdx);
+        const runnerUp = others.sort((a, b) => b.finalValue - a.finalValue)[0];
+
+        const diffDollars = winner.finalValue - runnerUp.finalValue;
+        const winProd = winner.rate * winner.years;
+        const runProd = runnerUp.rate * runnerUp.years;
+
+        if (Math.abs(winProd - runProd) < 0.01) {
+          return `Same rate × time (${winProd}), but ${winner.years} years of compounding snowballs ${formatCurrency(diffDollars)} ahead of ${runnerUp.years} years!`;
+        }
+        if (winner.years > runnerUp.years && winner.rate < runnerUp.rate) {
+          return `Time in the market wins: ${winner.years} years at ${winner.rate}% compounded ${formatCurrency(diffDollars)} past ${runnerUp.rate}% for ${runnerUp.years} yrs.`;
+        }
+        if (winner.rate > runnerUp.rate && winner.years < runnerUp.years) {
+          return `The higher ${winner.rate}% annual rate outpaced ${runnerUp.years} years at ${runnerUp.rate}% by ${formatCurrency(diffDollars)}.`;
+        }
+        return `Option ${String.fromCharCode(65 + winnerIdx)} edges out the runner-up by ${formatCurrency(diffDollars)} (+${winner.gainPct.toFixed(1)}% total gain).`;
+      }
+
+      // ==========================================
+      // 4. FORMATTING HELPERS
+      // ==========================================
+      function formatCurrency(val) {
+        return new Intl.NumberFormat('en-US', {
+          style: 'currency',
+          currency: 'USD',
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(val);
+      }
+
+      // ==========================================
+      // 5. DOM REFERENCES & UI BINDINGS
+      // ==========================================
+      const els = {
+        setupScreen: document.getElementById('setupScreen'),
+        gameScreen: document.getElementById('gameScreen'),
+        summaryScreen: document.getElementById('summaryScreen'),
+        activeHud: document.getElementById('activeHud'),
+        quitGameBtn: document.getElementById('quitGameBtn'),
+        brandHomeBtn: document.getElementById('brandHomeBtn'),
+
+        // Sound
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        iconSoundOn: document.getElementById('iconSoundOn'),
+        iconSoundOff: document.getElementById('iconSoundOff'),
+
+        // Setup Controls
+        diffBtns: document.querySelectorAll('.diff-btn'),
+        difficultyDescBadge: document.getElementById('difficultyDescBadge'),
+        optCount2: document.getElementById('optCount2'),
+        optCount3: document.getElementById('optCount3'),
+        toggleMonthlyBtn: document.getElementById('toggleMonthlyBtn'),
+        toggleMonthlyKnob: document.getElementById('toggleMonthlyKnob'),
+        mode10Rounds: document.getElementById('mode10Rounds'),
+        modeEndless: document.getElementById('modeEndless'),
+        startGameBtn: document.getElementById('startGameBtn'),
+
+        // HUD
+        hudRound: document.getElementById('hudRound'),
+        hudStreak: document.getElementById('hudStreak'),
+        hudScore: document.getElementById('hudScore'),
+
+        // Gameplay
+        monthlyBadge: document.getElementById('monthlyBadge'),
+        difficultyTag: document.getElementById('difficultyTag'),
+        timerText: document.getElementById('timerText'),
+        timerBar: document.getElementById('timerBar'),
+        roundPromptTitle: document.getElementById('roundPromptTitle'),
+        cardsContainer: document.getElementById('cardsContainer'),
+
+        // Reveal Drawer
+        revealPanel: document.getElementById('revealPanel'),
+        revealBadgeIcon: document.getElementById('revealBadgeIcon'),
+        revealHeadline: document.getElementById('revealHeadline'),
+        revealPointsPill: document.getElementById('revealPointsPill'),
+        revealInsightText: document.getElementById('revealInsightText'),
+        comparisonBarsContainer: document.getElementById('comparisonBarsContainer'),
+        nextRoundBtn: document.getElementById('nextRoundBtn'),
+        nextRoundBtnText: document.getElementById('nextRoundBtnText'),
+
+        // Summary
+        summaryRankBadge: document.getElementById('summaryRankBadge'),
+        summarySubtitle: document.getElementById('summarySubtitle'),
+        statTotalScore: document.getElementById('statTotalScore'),
+        statAccuracy: document.getElementById('statAccuracy'),
+        statBestStreak: document.getElementById('statBestStreak'),
+        statAvgTime: document.getElementById('statAvgTime'),
+        closestCallSpread: document.getElementById('closestCallSpread'),
+        closestCallDetails: document.getElementById('closestCallDetails'),
+        playAgainBtn: document.getElementById('playAgainBtn'),
+        backToSetupBtn: document.getElementById('backToSetupBtn')
+      };
+
+      // ==========================================
+      // 6. SETUP INTERACTIONS
+      // ==========================================
+      els.soundToggleBtn.addEventListener('click', () => {
+        sfx.enabled = !sfx.enabled;
+        els.iconSoundOn.classList.toggle('hidden', !sfx.enabled);
+        els.iconSoundOff.classList.toggle('hidden', sfx.enabled);
+        if (sfx.enabled) sfx.click();
+      });
+
+      els.diffBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.click();
+          const chosen = btn.dataset.diff;
+          state.settings.difficulty = chosen;
+
+          els.diffBtns.forEach(b => {
+            b.classList.remove('border-2', 'border-cyan-500', 'bg-cyan-500/10');
+            b.classList.add('border', 'border-slate-800', 'bg-slate-950/60');
+          });
+          btn.classList.remove('border', 'border-slate-800', 'bg-slate-950/60');
+          btn.classList.add('border-2', 'border-cyan-500', 'bg-cyan-500/10');
+
+          els.difficultyDescBadge.textContent = DIFFICULTY_CONFIG[chosen].desc;
+        });
+      });
+
+      function setSegmentedActive(activeBtn, inactiveBtn) {
+        activeBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition';
+        inactiveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+      }
+
+      els.optCount2.addEventListener('click', () => {
+        sfx.click();
+        state.settings.choiceCount = 2;
+        setSegmentedActive(els.optCount2, els.optCount3);
+      });
+
+      els.optCount3.addEventListener('click', () => {
+        sfx.click();
+        state.settings.choiceCount = 3;
+        setSegmentedActive(els.optCount3, els.optCount2);
+      });
+
+      els.toggleMonthlyBtn.addEventListener('click', () => {
+        sfx.click();
+        state.settings.monthlyAddOn = !state.settings.monthlyAddOn;
+        const on = state.settings.monthlyAddOn;
+        els.toggleMonthlyBtn.setAttribute('aria-checked', String(on));
+        els.toggleMonthlyBtn.classList.toggle('bg-emerald-500', on);
+        els.toggleMonthlyBtn.classList.toggle('bg-slate-800', !on);
+        els.toggleMonthlyKnob.classList.toggle('translate-x-5', on);
+        els.toggleMonthlyKnob.classList.toggle('bg-slate-950', on);
+        els.toggleMonthlyKnob.classList.toggle('bg-slate-400', !on);
+      });
+
+      els.mode10Rounds.addEventListener('click', () => {
+        sfx.click();
+        state.settings.totalRounds = 10;
+        setSegmentedActive(els.mode10Rounds, els.modeEndless);
+      });
+
+      els.modeEndless.addEventListener('click', () => {
+        sfx.click();
+        state.settings.totalRounds = Infinity;
+        setSegmentedActive(els.modeEndless, els.mode10Rounds);
+      });
+
+      // ==========================================
+      // 7. CORE GAMEPLAY LOOP
+      // ==========================================
+      function showScreen(screenName) {
+        els.setupScreen.classList.add('hidden');
+        els.gameScreen.classList.add('hidden');
+        els.summaryScreen.classList.add('hidden');
+
+        if (screenName === 'setup') {
+          els.setupScreen.classList.remove('hidden');
+          els.activeHud.classList.add('hidden');
+          els.activeHud.classList.remove('flex');
+          els.quitGameBtn.classList.add('hidden');
+        } else if (screenName === 'game') {
+          els.gameScreen.classList.remove('hidden');
+          els.activeHud.classList.remove('hidden');
+          els.activeHud.classList.add('flex');
+          els.quitGameBtn.classList.remove('hidden');
+        } else if (screenName === 'summary') {
+          els.summaryScreen.classList.remove('hidden');
+          els.activeHud.classList.add('hidden');
+          els.activeHud.classList.remove('flex');
+          els.quitGameBtn.classList.add('hidden');
+        }
+      }
+
+      function startSession() {
+        sfx.init();
+        sfx.click();
+
+        state.session = {
+          round: 0,
+          score: 0,
+          streak: 0,
+          bestStreak: 0,
+          correctCount: 0,
+          reactionTimes: [],
+          history: [],
+          recentMatchupKeys: [],
+          currentOptions: [],
+          winnerIndex: -1,
+          roundActive: false,
+          roundStartTime: 0,
+          timerDuration: DIFFICULTY_CONFIG[state.settings.difficulty].seconds,
+          rafId: null,
+          lastTickSecond: null
+        };
+
+        els.difficultyTag.textContent = DIFFICULTY_CONFIG[state.settings.difficulty].label;
+        els.monthlyBadge.classList.toggle('hidden', !state.settings.monthlyAddOn);
+
+        showScreen('game');
+        startNextRound();
+      }
+
+      function updateHud() {
+        const totalLabel = state.settings.totalRounds === Infinity ? '∞' : state.settings.totalRounds;
+        els.hudRound.textContent = `${state.session.round}/${totalLabel}`;
+        els.hudStreak.textContent = `${state.session.streak}🔥`;
+        els.hudScore.textContent = state.session.score.toLocaleString();
+      }
+
+      function startNextRound() {
+        if (state.session.rafId) cancelAnimationFrame(state.session.rafId);
+
+        // Check end condition for 10-round mode
+        if (state.session.round >= state.settings.totalRounds) {
+          finishSession();
+          return;
+        }
+
+        state.session.round += 1;
+        updateHud();
+
+        // Hide reveal panel
+        els.revealPanel.classList.add('hidden');
+
+        // Generate options & find winner
+        const options = generateRoundOptions();
+        state.session.currentOptions = options;
+
+        let maxVal = -Infinity;
+        let winIdx = 0;
+        options.forEach((opt, idx) => {
+          if (opt.finalValue > maxVal) {
+            maxVal = opt.finalValue;
+            winIdx = idx;
+          }
+        });
+        state.session.winnerIndex = winIdx;
+
+        // Render option cards
+        renderOptionCards(options);
+
+        // Start timer
+        state.session.roundActive = true;
+        state.session.timerDuration = DIFFICULTY_CONFIG[state.settings.difficulty].seconds;
+        state.session.roundStartTime = performance.now();
+        state.session.lastTickSecond = Math.ceil(state.session.timerDuration);
+
+        els.timerText.classList.remove('text-rose-400', 'timer-urgent');
+        els.timerText.classList.add('text-cyan-400');
+        els.timerBar.className = 'h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full';
+
+        state.session.rafId = requestAnimationFrame(updateTimerLoop);
+      }
+
+      function renderOptionCards(options) {
+        const isThree = options.length === 3;
+        els.cardsContainer.className = isThree
+          ? 'grid grid-cols-1 md:grid-cols-3 gap-4'
+          : 'grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5';
+
+        els.cardsContainer.innerHTML = '';
+
+        options.forEach((opt, idx) => {
+          const letter = String.fromCharCode(65 + idx);
+          const keyHint = idx + 1;
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.dataset.index = idx;
+          card.className = 'option-card relative text-left bg-slate-900/95 border-2 border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between gap-5 focus:outline-none focus:ring-2 focus:ring-cyan-400';
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between w-full">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-slate-800 text-slate-200 font-mono-num font-extrabold text-sm flex items-center justify-center border border-slate-700">
+                  ${letter}
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-800 text-slate-400">
+                  Annual Compound
+                </span>
+              </div>
+              <span class="hidden sm:inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-400">
+                Key ${keyHint}
+              </span>
+            </div>
+
+            <div class="my-1">
+              <div class="flex items-baseline gap-2">
+                <span class="font-mono-num text-4xl sm:text-5xl font-extrabold text-white tracking-tight">${opt.rate}%</span>
+                <span class="text-sm font-semibold text-slate-400 uppercase tracking-wider">per year</span>
+              </div>
+              <div class="mt-2 flex items-center gap-2 text-cyan-300">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="font-mono-num text-xl sm:text-2xl font-bold">${opt.years} Years</span>
+              </div>
+            </div>
+
+            <!-- Revealed Value Placeholder (filled after guess) -->
+            <div class="card-reveal-footer pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+              <span>Tap to select</span>
+              <span class="font-mono-num text-slate-500">???</span>
+            </div>
+          `;
+
+          card.addEventListener('click', () => handleSelection(idx));
+          els.cardsContainer.appendChild(card);
+        });
+      }
+
+      function updateTimerLoop(now) {
+        if (!state.session.roundActive) return;
+
+        const elapsed = (now - state.session.roundStartTime) / 1000;
+        const remaining = Math.max(0, state.session.timerDuration - elapsed);
+        const pct = (remaining / state.session.timerDuration) * 100;
+
+        els.timerText.textContent = `${remaining.toFixed(1)}s`;
+        els.timerBar.style.width = `${pct}%`;
+
+        // Urgent visual & audio cue under 30% time remaining
+        if (pct <= 30) {
+          els.timerText.classList.remove('text-cyan-400');
+          els.timerText.classList.add('text-rose-400', 'timer-urgent');
+          els.timerBar.className = 'h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full';
+
+          const currentSec = Math.ceil(remaining);
+          if (currentSec < state.session.lastTickSecond && currentSec > 0) {
+            sfx.tick();
+            state.session.lastTickSecond = currentSec;
+          }
+        }
+
+        if (remaining <= 0) {
+          handleSelection(-1); // Timeout
+          return;
+        }
+
+        state.session.rafId = requestAnimationFrame(updateTimerLoop);
+      }
+
+      function handleSelection(selectedIdx) {
+        if (!state.session.roundActive) return;
+        state.session.roundActive = false;
+        if (state.session.rafId) cancelAnimationFrame(state.session.rafId);
+
+        const elapsed = Math.min(
+          state.session.timerDuration,
+          (performance.now() - state.session.roundStartTime) / 1000
+        );
+        state.session.reactionTimes.push(elapsed);
+
+        const isTimeout = selectedIdx === -1;
+        const isCorrect = !isTimeout && selectedIdx === state.session.winnerIndex;
+        const options = state.session.currentOptions;
+        const winnerIdx = state.session.winnerIndex;
+
+        // Calculate points
+        let pointsEarned = 0;
+        if (isCorrect) {
+          sfx.correct(state.session.streak);
+          state.session.streak += 1;
+          state.session.bestStreak = Math.max(state.session.bestStreak, state.session.streak);
+          state.session.correctCount += 1;
+
+          const basePts = 100;
+          const speedRatio = Math.max(0, (state.session.timerDuration - elapsed) / state.session.timerDuration);
+          const speedBonus = Math.round(speedRatio * 50);
+          const streakMultiplier = 1 + Math.min(state.session.streak - 1, 5) * 0.1;
+          pointsEarned = Math.round((basePts + speedBonus) * streakMultiplier);
+          state.session.score += pointsEarned;
+        } else {
+          sfx.wrong();
+          state.session.streak = 0;
+        }
+
+        updateHud();
+
+        // Record round in history for Closest Call summary
+        const sortedByVal = [...options].sort((a, b) => b.finalValue - a.finalValue);
+        const spreadDollars = sortedByVal[0].finalValue - sortedByVal[1].finalValue;
+        state.session.history.push({
+          round: state.session.round,
+          options,
+          winnerIdx,
+          selectedIdx,
+          isCorrect,
+          spreadDollars
+        });
+
+        // Update cards visual states
+        const cardElements = els.cardsContainer.querySelectorAll('.option-card');
+        cardElements.forEach((cardEl, idx) => {
+          cardEl.classList.add('disabled-card', 'cursor-default');
+          const opt = options[idx];
+          const footer = cardEl.querySelector('.card-reveal-footer');
+
+          if (idx === winnerIdx) {
+            cardEl.classList.remove('border-slate-800');
+            cardEl.classList.add('border-emerald-400', 'bg-emerald-950/25', 'shadow-emerald-500/20');
+            footer.innerHTML = `
+              <span class="font-bold text-emerald-400 uppercase tracking-wider">Winner (+${opt.gainPct.toFixed(1)}%)</span>
+              <span class="font-mono-num text-base sm:text-lg font-extrabold text-emerald-300">${formatCurrency(opt.finalValue)}</span>
+            `;
+          } else if (idx === selectedIdx) {
+            cardEl.classList.remove('border-slate-800');
+            cardEl.classList.add('border-rose-500', 'bg-rose-950/25', 'animate-shake');
+            footer.innerHTML = `
+              <span class="font-bold text-rose-400 uppercase tracking-wider">Your Pick (+${opt.gainPct.toFixed(1)}%)</span>
+              <span class="font-mono-num text-base sm:text-lg font-extrabold text-rose-300">${formatCurrency(opt.finalValue)}</span>
+            `;
+          } else {
+            cardEl.classList.add('opacity-70');
+            footer.innerHTML = `
+              <span class="text-slate-400">+${opt.gainPct.toFixed(1)}% return</span>
+              <span class="font-mono-num text-sm sm:text-base font-bold text-slate-300">${formatCurrency(opt.finalValue)}</span>
+            `;
+          }
+        });
+
+        // Populate Reveal Panel
+        renderRevealDrawer(isCorrect, isTimeout, pointsEarned, options, winnerIdx);
+      }
+
+      function renderRevealDrawer(isCorrect, isTimeout, pointsEarned, options, winnerIdx) {
+        els.revealPanel.classList.remove('hidden');
+
+        if (isCorrect) {
+          els.revealBadgeIcon.className = 'w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center font-extrabold text-xl shrink-0';
+          els.revealBadgeIcon.textContent = '✓';
+          els.revealHeadline.textContent = state.session.streak >= 3 ? `${state.session.streak}x Streak! Nailed It` : 'Spot On!';
+          els.revealPointsPill.className = 'font-mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+          els.revealPointsPill.textContent = `+${pointsEarned} pts`;
+        } else if (isTimeout) {
+          els.revealBadgeIcon.className = 'w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-extrabold text-xl shrink-0';
+          els.revealBadgeIcon.textContent = '⏱';
+          els.revealHeadline.textContent = "Time's Up!";
+          els.revealPointsPill.className = 'font-mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400';
+          els.revealPointsPill.textContent = '+0 pts';
+        } else {
+          els.revealBadgeIcon.className = 'w-11 h-11 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center font-extrabold text-xl shrink-0';
+          els.revealBadgeIcon.textContent = '✕';
+          els.revealHeadline.textContent = 'Compounding Twist!';
+          els.revealPointsPill.className = 'font-mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
+          els.revealPointsPill.textContent = 'Streak Reset';
+        }
+
+        els.revealInsightText.textContent = buildInsightExplanation(options, winnerIdx);
+
+        // Render scaled visual comparison bars
+        const maxVal = Math.max(...options.map(o => o.finalValue));
+        const minVal = Math.min(...options.map(o => o.finalValue));
+        // Scale bar width between 45% and 100% so even tight differences are visually clear
+        els.comparisonBarsContainer.innerHTML = options.map((opt, idx) => {
+          const letter = String.fromCharCode(65 + idx);
+          const isWin = idx === winnerIdx;
+          const relativePct = maxVal === minVal
+            ? 100
+            : 48 + ((opt.finalValue - minVal) / (maxVal - minVal)) * 52;
+
+          const barColor = isWin
+            ? 'bg-gradient-to-r from-emerald-500 to-cyan-400'
+            : 'bg-slate-700';
+
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold ${isWin ? 'text-emerald-300' : 'text-slate-300'}">
+                  Option ${letter}: ${opt.rate}% for ${opt.years} yrs
+                </span>
+                <span class="font-mono-num font-bold ${isWin ? 'text-emerald-300' : 'text-slate-400'}">
+                  ${formatCurrency(opt.finalValue)}
+                </span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800/80">
+                <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${relativePct.toFixed(1)}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Button text
+        const isLastRound = state.session.round >= state.settings.totalRounds;
+        els.nextRoundBtnText.textContent = isLastRound ? 'View Final Results' : 'Next Round';
+      }
+
+      // ==========================================
+      // 8. END-OF-GAME SUMMARY
+      // ==========================================
+      function finishSession() {
+        if (state.session.rafId) cancelAnimationFrame(state.session.rafId);
+        state.session.roundActive = false;
+        sfx.finish();
+
+        const played = state.session.round;
+        const accuracy = played > 0 ? Math.round((state.session.correctCount / played) * 100) : 0;
+        const avgTime = state.session.reactionTimes.length > 0
+          ? (state.session.reactionTimes.reduce((a, b) => a + b, 0) / state.session.reactionTimes.length)
+          : 0;
+
+        els.statTotalScore.textContent = state.session.score.toLocaleString();
+        els.statAccuracy.textContent = `${accuracy}%`;
+        els.statBestStreak.textContent = `${state.session.bestStreak}🔥`;
+        els.statAvgTime.textContent = `${avgTime.toFixed(1)}s`;
+
+        // Rank Title
+        let rankTitle = 'Apprentice Saver';
+        if (accuracy >= 90 && avgTime <= 2.8) rankTitle = 'Exponential Grandmaster';
+        else if (accuracy >= 80) rankTitle = 'Compounding Strategist';
+        else if (accuracy >= 60) rankTitle = 'Market Tactician';
+        els.summaryRankBadge.textContent = rankTitle;
+        els.summarySubtitle.textContent = `You answered ${state.session.correctCount} of ${played} rounds correctly on ${DIFFICULTY_CONFIG[state.settings.difficulty].label} mode.`;
+
+        // Find Closest Call from history
+        if (state.session.history.length > 0) {
+          const closest = [...state.session.history].sort((a, b) => a.spreadDollars - b.spreadDollars)[0];
+          const sortedOpts = [...closest.options].sort((a, b) => b.finalValue - a.finalValue);
+          const w = sortedOpts[0];
+          const r = sortedOpts[1];
+
+          els.closestCallSpread.textContent = `Spread: ${formatCurrency(closest.spreadDollars)}`;
+          els.closestCallDetails.innerHTML = `
+            In <strong class="text-white">Round ${closest.round}</strong>, 
+            <span class="text-emerald-400 font-semibold">${w.rate}% for ${w.years} yrs (${formatCurrency(w.finalValue)})</span> 
+            edged out 
+            <span class="text-slate-300 font-semibold">${r.rate}% for ${r.years} yrs (${formatCurrency(r.finalValue)})</span> 
+            by just <span class="font-mono-num text-cyan-300 font-bold">${formatCurrency(closest.spreadDollars)}</span>. 
+            You <span class="${closest.isCorrect ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}">${closest.isCorrect ? 'called it right!' : 'missed that trap.'}</span>
+          `;
+        } else {
+          els.closestCallSpread.textContent = 'Spread: $0.00';
+          els.closestCallDetails.textContent = 'No rounds completed in this session.';
+        }
+
+        showScreen('summary');
+      }
+
+      // ==========================================
+      // 9. NAVIGATION & KEYBOARD SHORTCUTS
+      // ==========================================
+      els.startGameBtn.addEventListener('click', startSession);
+      els.nextRoundBtn.addEventListener('click', () => {
+        sfx.click();
+        startNextRound();
+      });
+      els.playAgainBtn.addEventListener('click', startSession);
+      els.backToSetupBtn.addEventListener('click', () => {
+        sfx.click();
+        showScreen('setup');
+      });
+      els.brandHomeBtn.addEventListener('click', () => {
+        if (state.session.rafId) cancelAnimationFrame(state.session.rafId);
+        state.session.roundActive = false;
+        showScreen('setup');
+      });
+      els.quitGameBtn.addEventListener('click', () => {
+        if (state.session.round > 0) {
+          finishSession();
+        } else {
+          showScreen('setup');
+        }
+      });
+
+      // Keyboard controls for fast play (1/2/3, Left/Right, Space/Enter)
+      window.addEventListener('keydown', (e) => {
+        if (els.gameScreen.classList.contains('hidden')) return;
+
+        if (state.session.roundActive) {
+          const count = state.session.currentOptions.length;
+          if (e.key === '1' || e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
+            e.preventDefault();
+            handleSelection(0);
+          } else if (e.key === '2' || (count === 2 && e.key === 'ArrowRight') || e.key.toLowerCase() === 'b') {
+            e.preventDefault();
+            handleSelection(1);
+          } else if (count === 3 && (e.key === '3' || e.key === 'ArrowRight' || e.key.toLowerCase() === 'c')) {
+            e.preventDefault();
+            handleSelection(2);
+          }
+        } else if (!els.revealPanel.classList.contains('hidden')) {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            sfx.click();
+            startNextRound();
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

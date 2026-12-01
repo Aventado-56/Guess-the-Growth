@@ -162,11 +162,19 @@
             <label class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Select Difficulty & Timer</label>
             <span id="difficultyDescBadge" class="text-xs font-medium text-cyan-400">5s clock • Dynamic tightening gaps</span>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="difficultyGroup">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="difficultyGroup">
+            <button type="button" data-diff="zen" class="diff-btn text-left p-4 rounded-2xl border border-slate-800 bg-slate-950/60 hover:border-slate-700 transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-white">Zen</span>
+                <span id="diffTimeZen" class="font-mono-num text-xs px-2 py-0.5 rounded-lg bg-violet-500/20 text-violet-300 font-bold">∞s</span>
+              </div>
+              <p class="text-xs text-slate-400">Unlimited time to calculate at your own pace.</p>
+            </button>
+
             <button type="button" data-diff="easy" class="diff-btn text-left p-4 rounded-2xl border border-slate-800 bg-slate-950/60 hover:border-slate-700 transition">
               <div class="flex items-center justify-between mb-1">
                 <span class="font-bold text-white">Easy</span>
-                <span class="font-mono-num text-xs px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold">10s</span>
+                <span id="diffTimeEasy" class="font-mono-num text-xs px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold">10s</span>
               </div>
               <p class="text-xs text-slate-400">Wider outcome gaps to build core intuition.</p>
             </button>
@@ -174,7 +182,7 @@
             <button type="button" data-diff="normal" class="diff-btn active-diff text-left p-4 rounded-2xl border-2 border-cyan-500 bg-cyan-500/10 transition">
               <div class="flex items-center justify-between mb-1">
                 <span class="font-bold text-white">Normal</span>
-                <span class="font-mono-num text-xs px-2 py-0.5 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold">5s</span>
+                <span id="diffTimeNormal" class="font-mono-num text-xs px-2 py-0.5 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold">5s</span>
               </div>
               <p class="text-xs text-slate-300">Balanced matchups that narrow as your streak grows.</p>
             </button>
@@ -182,7 +190,7 @@
             <button type="button" data-diff="hard" class="diff-btn text-left p-4 rounded-2xl border border-slate-800 bg-slate-950/60 hover:border-slate-700 transition">
               <div class="flex items-center justify-between mb-1">
                 <span class="font-bold text-white">Hard</span>
-                <span class="font-mono-num text-xs px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-400 font-bold">3s</span>
+                <span id="diffTimeHard" class="font-mono-num text-xs px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-400 font-bold">3s</span>
               </div>
               <p class="text-xs text-slate-400">Razor-thin "trap" pairs where rate × time nearly ties.</p>
             </button>
@@ -191,23 +199,35 @@
 
         <!-- 2. Game Modifiers / Twists -->
         <div class="pt-2 border-t border-slate-800/80">
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">2. Game Twists & Format</label>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">2. Game Mode & Twists</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             
+            <!-- Game Type Toggle -->
+            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2">
+              <div>
+                <div class="font-semibold text-sm text-white">Game Mode</div>
+                <div id="gameModeDesc" class="text-xs text-slate-400">Pick winner</div>
+              </div>
+              <div class="flex rounded-xl bg-slate-900 p-1 border border-slate-800 shrink-0">
+                <button type="button" id="modePickWinner" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition">Winner</button>
+                <button type="button" id="modeEstimateGap" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">% Gap</button>
+              </div>
+            </div>
+
             <!-- Choice Count Toggle -->
-            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
+            <div id="choiceCountSettingBox" class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2 transition-opacity">
               <div>
                 <div class="font-semibold text-sm text-white">Choices</div>
                 <div class="text-xs text-slate-400">2 or 3 cards</div>
               </div>
-              <div class="flex rounded-xl bg-slate-900 p-1 border border-slate-800">
+              <div class="flex rounded-xl bg-slate-900 p-1 border border-slate-800 shrink-0">
                 <button type="button" id="optCount2" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition">2</button>
                 <button type="button" id="optCount3" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">3</button>
               </div>
             </div>
 
             <!-- Monthly Contribution Toggle -->
-            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
+            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2">
               <div>
                 <div class="font-semibold text-sm text-white">Monthly Add</div>
                 <div class="text-xs text-slate-400">+$50/mo boost</div>
@@ -218,12 +238,12 @@
             </div>
 
             <!-- Session Length Toggle -->
-            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
+            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2">
               <div>
                 <div class="font-semibold text-sm text-white">Length</div>
                 <div class="text-xs text-slate-400">10 or endless</div>
               </div>
-              <div class="flex rounded-xl bg-slate-900 p-1 border border-slate-800">
+              <div class="flex rounded-xl bg-slate-900 p-1 border border-slate-800 shrink-0">
                 <button type="button" id="mode10Rounds" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition">10</button>
                 <button type="button" id="modeEndless" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">∞</button>
               </div>
@@ -287,6 +307,68 @@
       <!-- Option Cards Grid -->
       <div id="cardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <!-- Cards injected dynamically -->
+      </div>
+
+      <!-- % Gap Estimator Input Panel (Visible only in % Gap mode during active round) -->
+      <div id="gapGuessPanel" class="hidden animate-pop-in bg-slate-900/95 border-2 border-cyan-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Estimate the Spread</span>
+            <h3 id="gapPromptSubtitle" class="text-sm sm:text-base font-bold text-white">
+              By what percentage does Option A beat Option B?
+            </h3>
+          </div>
+          <div class="flex items-center gap-2 self-start sm:self-center">
+            <span class="text-xs text-slate-400">Your Guess:</span>
+            <div class="flex items-center bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 focus-within:border-cyan-400">
+              <input
+                type="number"
+                id="gapGuessInput"
+                min="0"
+                max="200"
+                step="0.5"
+                value="5"
+                class="font-mono-num text-xl sm:text-2xl font-extrabold text-cyan-300 bg-transparent w-20 text-right focus:outline-none"
+                aria-label="Percentage difference guess"
+              />
+              <span class="font-mono-num text-lg font-bold text-slate-400 ml-1">%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Slider + Quick Preset Pills -->
+        <div class="space-y-3">
+          <input
+            type="range"
+            id="gapGuessSlider"
+            min="0"
+            max="60"
+            step="0.5"
+            value="5"
+            class="w-full accent-cyan-400 cursor-pointer h-2 bg-slate-800 rounded-lg"
+          />
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5" id="gapQuickPills">
+              <button type="button" data-val="0.5" class="gap-pill px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-num font-bold text-slate-300 transition">0.5%</button>
+              <button type="button" data-val="1" class="gap-pill px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-num font-bold text-slate-300 transition">1%</button>
+              <button type="button" data-val="2" class="gap-pill px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-num font-bold text-slate-300 transition">2%</button>
+              <button type="button" data-val="5" class="gap-pill px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-num font-bold text-slate-300 transition">5%</button>
+              <button type="button" data-val="10" class="gap-pill px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-num font-bold text-slate-300 transition">10%</button>
+              <button type="button" data-val="15" class="gap-pill px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-num font-bold text-slate-300 transition">15%</button>
+              <button type="button" data-val="25" class="gap-pill px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-num font-bold text-slate-300 transition">25%</button>
+              <button type="button" data-val="40" class="gap-pill px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono-num font-bold text-slate-300 transition">40%</button>
+            </div>
+
+            <button
+              type="button"
+              id="submitGapGuessBtn"
+              class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2"
+            >
+              <span>Lock In Estimate</span>
+              <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-950/20 text-slate-950 font-mono text-xs">Enter</kbd>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Instant Reveal & Insight Drawer -->
@@ -479,32 +561,49 @@
       const MONTHLY_CONTRIBUTION = 50;
 
       const DIFFICULTY_CONFIG = {
+        zen: {
+          label: 'Zen (∞)',
+          seconds: Infinity,
+          desc: 'Unlimited time • Relaxed analytical practice',
+          minGapPct: 0.005,
+          maxGapPct: 0.35
+        },
         easy: {
           label: 'Easy',
           seconds: 10,
-          desc: '10s clock • Wider outcome gaps',
+          desc: 'Wider outcome gaps',
           minGapPct: 0.08,  // At least 8% spread between winner and runner-up
           maxGapPct: 0.45
         },
         normal: {
           label: 'Normal',
           seconds: 5,
-          desc: '5s clock • Dynamic tightening gaps',
+          desc: 'Dynamic tightening gaps',
           minGapPct: 0.015, // Narrows dynamically with streak
           maxGapPct: 0.18
         },
         hard: {
           label: 'Hard',
           seconds: 3,
-          desc: '3s clock • Razor-thin near-tie traps',
+          desc: 'Razor-thin near-tie traps',
           minGapPct: 0.002, // As close as 0.2% difference!
           maxGapPct: 0.045
         }
       };
 
+      /**
+       * Returns the active round duration in seconds, doubling finite timers in % Gap mode.
+       */
+      function getRoundDurationSeconds(diffKey = state.settings.difficulty, mode = state.settings.gameMode) {
+        const base = DIFFICULTY_CONFIG[diffKey].seconds;
+        if (base === Infinity) return Infinity;
+        return mode === 'gap' ? base * 2 : base;
+      }
+
       const state = {
         settings: {
           difficulty: 'normal',
+          gameMode: 'winner',    // 'winner' or 'gap'
           choiceCount: 2,        // 2 or 3
           monthlyAddOn: false,
           totalRounds: 10        // 10 or Infinity
@@ -520,6 +619,7 @@
           recentMatchupKeys: [], // Normalized signatures of recent rounds to prevent repeats
           currentOptions: [],
           winnerIndex: -1,
+          actualGapPct: 0,
           roundActive: false,
           roundStartTime: 0,
           timerDuration: 5,
@@ -595,7 +695,7 @@
        */
       function generateRoundOptions() {
         const diff = DIFFICULTY_CONFIG[state.settings.difficulty];
-        const count = state.settings.choiceCount;
+        const count = state.settings.gameMode === 'gap' ? 2 : state.settings.choiceCount;
         const recentKeys = state.session.recentMatchupKeys;
         const lastKey = recentKeys.length > 0 ? recentKeys[recentKeys.length - 1] : null;
 
@@ -756,6 +856,13 @@
         // Setup Controls
         diffBtns: document.querySelectorAll('.diff-btn'),
         difficultyDescBadge: document.getElementById('difficultyDescBadge'),
+        diffTimeEasy: document.getElementById('diffTimeEasy'),
+        diffTimeNormal: document.getElementById('diffTimeNormal'),
+        diffTimeHard: document.getElementById('diffTimeHard'),
+        modePickWinner: document.getElementById('modePickWinner'),
+        modeEstimateGap: document.getElementById('modeEstimateGap'),
+        gameModeDesc: document.getElementById('gameModeDesc'),
+        choiceCountSettingBox: document.getElementById('choiceCountSettingBox'),
         optCount2: document.getElementById('optCount2'),
         optCount3: document.getElementById('optCount3'),
         toggleMonthlyBtn: document.getElementById('toggleMonthlyBtn'),
@@ -776,6 +883,14 @@
         timerBar: document.getElementById('timerBar'),
         roundPromptTitle: document.getElementById('roundPromptTitle'),
         cardsContainer: document.getElementById('cardsContainer'),
+
+        // Gap Estimator Controls
+        gapGuessPanel: document.getElementById('gapGuessPanel'),
+        gapPromptSubtitle: document.getElementById('gapPromptSubtitle'),
+        gapGuessInput: document.getElementById('gapGuessInput'),
+        gapGuessSlider: document.getElementById('gapGuessSlider'),
+        gapQuickPills: document.querySelectorAll('.gap-pill'),
+        submitGapGuessBtn: document.getElementById('submitGapGuessBtn'),
 
         // Reveal Drawer
         revealPanel: document.getElementById('revealPanel'),
@@ -803,6 +918,22 @@
       // ==========================================
       // 6. SETUP INTERACTIONS
       // ==========================================
+      function refreshDifficultyTimerLabels() {
+        const easySec = getRoundDurationSeconds('easy');
+        const normalSec = getRoundDurationSeconds('normal');
+        const hardSec = getRoundDurationSeconds('hard');
+        els.diffTimeEasy.textContent = `${easySec}s`;
+        els.diffTimeNormal.textContent = `${normalSec}s`;
+        els.diffTimeHard.textContent = `${hardSec}s`;
+
+        const activeKey = state.settings.difficulty;
+        const activeSec = getRoundDurationSeconds(activeKey);
+        const prefix = activeSec === Infinity ? 'Unlimited time' : `${activeSec}s clock`;
+        els.difficultyDescBadge.textContent = activeKey === 'zen'
+          ? DIFFICULTY_CONFIG.zen.desc
+          : `${prefix} • ${DIFFICULTY_CONFIG[activeKey].desc}`;
+      }
+
       els.soundToggleBtn.addEventListener('click', () => {
         sfx.enabled = !sfx.enabled;
         els.iconSoundOn.classList.toggle('hidden', !sfx.enabled);
@@ -823,14 +954,32 @@
           btn.classList.remove('border', 'border-slate-800', 'bg-slate-950/60');
           btn.classList.add('border-2', 'border-cyan-500', 'bg-cyan-500/10');
 
-          els.difficultyDescBadge.textContent = DIFFICULTY_CONFIG[chosen].desc;
+          refreshDifficultyTimerLabels();
         });
       });
 
       function setSegmentedActive(activeBtn, inactiveBtn) {
-        activeBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition';
-        inactiveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        activeBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition';
+        inactiveBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
       }
+
+      els.modePickWinner.addEventListener('click', () => {
+        sfx.click();
+        state.settings.gameMode = 'winner';
+        setSegmentedActive(els.modePickWinner, els.modeEstimateGap);
+        els.gameModeDesc.textContent = 'Pick winner';
+        els.choiceCountSettingBox.classList.remove('opacity-40', 'pointer-events-none');
+        refreshDifficultyTimerLabels();
+      });
+
+      els.modeEstimateGap.addEventListener('click', () => {
+        sfx.click();
+        state.settings.gameMode = 'gap';
+        setSegmentedActive(els.modeEstimateGap, els.modePickWinner);
+        els.gameModeDesc.textContent = 'Guess % spread (2x time)';
+        els.choiceCountSettingBox.classList.add('opacity-40', 'pointer-events-none');
+        refreshDifficultyTimerLabels();
+      });
 
       els.optCount2.addEventListener('click', () => {
         sfx.click();
@@ -909,9 +1058,10 @@
           recentMatchupKeys: [],
           currentOptions: [],
           winnerIndex: -1,
+          actualGapPct: 0,
           roundActive: false,
           roundStartTime: 0,
-          timerDuration: DIFFICULTY_CONFIG[state.settings.difficulty].seconds,
+          timerDuration: getRoundDurationSeconds(),
           rafId: null,
           lastTickSecond: null
         };
@@ -931,9 +1081,6 @@
       }
 
       function startNextRound() {
-        if (state.session.rafId) cancelAnimationFrame(state.session.rafId);
-
-        // Check end condition for 10-round mode
         if (state.session.round >= state.settings.totalRounds) {
           finishSession();
           return;
@@ -942,8 +1089,9 @@
         state.session.round += 1;
         updateHud();
 
-        // Hide reveal panel
+        // Hide reveal panel & gap panel initially
         els.revealPanel.classList.add('hidden');
+        els.gapGuessPanel.classList.add('hidden');
 
         // Generate options & find winner
         const options = generateRoundOptions();
@@ -959,24 +1107,61 @@
         });
         state.session.winnerIndex = winIdx;
 
+        const isGapMode = state.settings.gameMode === 'gap';
+        if (isGapMode) {
+          const loserIdx = winIdx === 0 ? 1 : 0;
+          const winnerVal = options[winIdx].finalValue;
+          const loserVal = options[loserIdx].finalValue;
+          state.session.actualGapPct = ((winnerVal - loserVal) / loserVal) * 100;
+
+          const winLetter = String.fromCharCode(65 + winIdx);
+          const loseLetter = String.fromCharCode(65 + loserIdx);
+          els.roundPromptTitle.textContent = `Option ${winLetter} yields more — by what % does it beat Option ${loseLetter}?`;
+          els.gapPromptSubtitle.textContent = `How much higher is Option ${winLetter}'s final balance compared to Option ${loseLetter}?`;
+
+          // Reset guess input to a clean default
+          els.gapGuessInput.value = '5';
+          els.gapGuessSlider.value = '5';
+          els.gapGuessPanel.classList.remove('hidden');
+        } else {
+          els.roundPromptTitle.textContent = 'Which option yields more money?';
+        }
+
         // Render option cards
         renderOptionCards(options);
 
-        // Start timer
+        // Start timer (or set Zen unlimited state)
         state.session.roundActive = true;
-        state.session.timerDuration = DIFFICULTY_CONFIG[state.settings.difficulty].seconds;
+        state.session.timerDuration = getRoundDurationSeconds();
         state.session.roundStartTime = performance.now();
-        state.session.lastTickSecond = Math.ceil(state.session.timerDuration);
 
-        els.timerText.classList.remove('text-rose-400', 'timer-urgent');
-        els.timerText.classList.add('text-cyan-400');
-        els.timerBar.className = 'h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full';
+        if (state.session.timerDuration === Infinity) {
+          els.timerText.textContent = '∞';
+          els.timerText.classList.remove('text-rose-400', 'timer-urgent');
+          els.timerText.classList.add('text-violet-300');
+          els.timerBar.style.width = '100%';
+          els.timerBar.className = 'h-full bg-gradient-to-r from-violet-400 to-cyan-400 rounded-full';
+        } else {
+          state.session.lastTickSecond = Math.ceil(state.session.timerDuration);
+          els.timerText.classList.remove('text-rose-400', 'text-violet-300', 'timer-urgent');
+          els.timerText.classList.add('text-cyan-400');
+          els.timerBar.className = 'h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full';
+          state.session.rafId = requestAnimationFrame(updateTimerLoop);
+        }
 
-        state.session.rafId = requestAnimationFrame(updateTimerLoop);
+        if (isGapMode) {
+          setTimeout(() => {
+            els.gapGuessInput.focus();
+            els.gapGuessInput.select();
+          }, 40);
+        }
       }
 
       function renderOptionCards(options) {
         const isThree = options.length === 3;
+        const isGapMode = state.settings.gameMode === 'gap';
+        const winIdx = state.session.winnerIndex;
+
         els.cardsContainer.className = isThree
           ? 'grid grid-cols-1 md:grid-cols-3 gap-4'
           : 'grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5';
@@ -986,25 +1171,41 @@
         options.forEach((opt, idx) => {
           const letter = String.fromCharCode(65 + idx);
           const keyHint = idx + 1;
+          const isKnownWinner = isGapMode && idx === winIdx;
 
-          const card = document.createElement('button');
-          card.type = 'button';
+          const card = document.createElement(isGapMode ? 'div' : 'button');
+          if (!isGapMode) card.type = 'button';
           card.dataset.index = idx;
-          card.className = 'option-card relative text-left bg-slate-900/95 border-2 border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between gap-5 focus:outline-none focus:ring-2 focus:ring-cyan-400';
+
+          if (isGapMode) {
+            card.className = isKnownWinner
+              ? 'option-card disabled-card relative text-left bg-emerald-950/20 border-2 border-emerald-400/80 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between gap-5'
+              : 'option-card disabled-card relative text-left bg-slate-900/95 border-2 border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between gap-5';
+          } else {
+            card.className = 'option-card relative text-left bg-slate-900/95 border-2 border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between gap-5 focus:outline-none focus:ring-2 focus:ring-cyan-400';
+          }
+
+          const topRightBadge = isGapMode
+            ? (isKnownWinner
+                ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">Greater Option</span>`
+                : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-800 text-slate-400">Runner-Up</span>`)
+            : `<span class="hidden sm:inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-400">Key ${keyHint}</span>`;
+
+          const footerText = isGapMode
+            ? (isKnownWinner ? 'Higher final payout' : 'Lower final payout')
+            : 'Tap to select';
 
           card.innerHTML = `
             <div class="flex items-center justify-between w-full">
               <div class="flex items-center gap-2">
-                <span class="w-8 h-8 rounded-xl bg-slate-800 text-slate-200 font-mono-num font-extrabold text-sm flex items-center justify-center border border-slate-700">
+                <span class="w-8 h-8 rounded-xl ${isKnownWinner ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-800 text-slate-200 border-slate-700'} font-mono-num font-extrabold text-sm flex items-center justify-center border">
                   ${letter}
                 </span>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-800 text-slate-400">
                   Annual Compound
                 </span>
               </div>
-              <span class="hidden sm:inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-400">
-                Key ${keyHint}
-              </span>
+              ${topRightBadge}
             </div>
 
             <div class="my-1">
@@ -1022,18 +1223,20 @@
 
             <!-- Revealed Value Placeholder (filled after guess) -->
             <div class="card-reveal-footer pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-              <span>Tap to select</span>
+              <span>${footerText}</span>
               <span class="font-mono-num text-slate-500">???</span>
             </div>
           `;
 
-          card.addEventListener('click', () => handleSelection(idx));
+          if (!isGapMode) {
+            card.addEventListener('click', () => handleSelection(idx));
+          }
           els.cardsContainer.appendChild(card);
         });
       }
 
       function updateTimerLoop(now) {
-        if (!state.session.roundActive) return;
+        if (!state.session.roundActive || state.session.timerDuration === Infinity) return;
 
         const elapsed = (now - state.session.roundStartTime) / 1000;
         const remaining = Math.max(0, state.session.timerDuration - elapsed);
@@ -1056,7 +1259,11 @@
         }
 
         if (remaining <= 0) {
-          handleSelection(-1); // Timeout
+          if (state.settings.gameMode === 'gap') {
+            handleGapSubmission(true);
+          } else {
+            handleSelection(-1); // Timeout
+          }
           return;
         }
 
@@ -1064,14 +1271,13 @@
       }
 
       function handleSelection(selectedIdx) {
-        if (!state.session.roundActive) return;
+        if (!state.session.roundActive || state.settings.gameMode === 'gap') return;
         state.session.roundActive = false;
         if (state.session.rafId) cancelAnimationFrame(state.session.rafId);
 
-        const elapsed = Math.min(
-          state.session.timerDuration,
-          (performance.now() - state.session.roundStartTime) / 1000
-        );
+        const isZen = state.session.timerDuration === Infinity;
+        const rawElapsed = (performance.now() - state.session.roundStartTime) / 1000;
+        const elapsed = isZen ? rawElapsed : Math.min(state.session.timerDuration, rawElapsed);
         state.session.reactionTimes.push(elapsed);
 
         const isTimeout = selectedIdx === -1;
@@ -1088,7 +1294,9 @@
           state.session.correctCount += 1;
 
           const basePts = 100;
-          const speedRatio = Math.max(0, (state.session.timerDuration - elapsed) / state.session.timerDuration);
+          const speedRatio = isZen
+            ? 0.25
+            : Math.max(0, (state.session.timerDuration - elapsed) / state.session.timerDuration);
           const speedBonus = Math.round(speedRatio * 50);
           const streakMultiplier = 1 + Math.min(state.session.streak - 1, 5) * 0.1;
           pointsEarned = Math.round((basePts + speedBonus) * streakMultiplier);
@@ -1113,6 +1321,81 @@
         });
 
         // Update cards visual states
+        revealCardBalances(options, winnerIdx, selectedIdx);
+
+        // Populate Reveal Panel
+        renderRevealDrawer(isCorrect, isTimeout, pointsEarned, options, winnerIdx);
+      }
+
+      function handleGapSubmission(isTimeout = false) {
+        if (!state.session.roundActive || state.settings.gameMode !== 'gap') return;
+        state.session.roundActive = false;
+        if (state.session.rafId) cancelAnimationFrame(state.session.rafId);
+
+        els.gapGuessPanel.classList.add('hidden');
+
+        const isZen = state.session.timerDuration === Infinity;
+        const rawElapsed = (performance.now() - state.session.roundStartTime) / 1000;
+        const elapsed = isZen ? rawElapsed : Math.min(state.session.timerDuration, rawElapsed);
+        state.session.reactionTimes.push(elapsed);
+
+        const options = state.session.currentOptions;
+        const winnerIdx = state.session.winnerIndex;
+        const actualPct = state.session.actualGapPct;
+
+        let guessedPct = parseFloat(els.gapGuessInput.value);
+        if (isNaN(guessedPct) || guessedPct < 0) guessedPct = 0;
+
+        const absError = Math.abs(guessedPct - actualPct);
+        // Tolerance scales slightly with large spreads while keeping tight spreads fair (at least ±2.0 percentage points)
+        const tolerance = Math.max(2.0, actualPct * 0.25);
+        const isCorrect = !isTimeout && absError <= tolerance;
+
+        let pointsEarned = 0;
+        if (isCorrect) {
+          sfx.correct(state.session.streak);
+          state.session.streak += 1;
+          state.session.bestStreak = Math.max(state.session.bestStreak, state.session.streak);
+          state.session.correctCount += 1;
+
+          // Precision score: up to 150 pts based on how close guess is to actualPct
+          const precisionRatio = Math.max(0, 1 - absError / tolerance);
+          const precisionPts = Math.round(80 + precisionRatio * 70);
+          const streakMultiplier = 1 + Math.min(state.session.streak - 1, 5) * 0.1;
+          pointsEarned = Math.round(precisionPts * streakMultiplier);
+          state.session.score += pointsEarned;
+        } else {
+          sfx.wrong();
+          state.session.streak = 0;
+        }
+
+        updateHud();
+
+        const sortedByVal = [...options].sort((a, b) => b.finalValue - a.finalValue);
+        const spreadDollars = sortedByVal[0].finalValue - sortedByVal[1].finalValue;
+        state.session.history.push({
+          round: state.session.round,
+          options,
+          winnerIdx,
+          selectedIdx: winnerIdx,
+          isCorrect,
+          spreadDollars,
+          guessedPct,
+          actualPct
+        });
+
+        revealCardBalances(options, winnerIdx, -1);
+
+        const gapMeta = {
+          guessedPct,
+          actualPct,
+          absError,
+          tolerance
+        };
+        renderRevealDrawer(isCorrect, isTimeout, pointsEarned, options, winnerIdx, gapMeta);
+      }
+
+      function revealCardBalances(options, winnerIdx, selectedIdx) {
         const cardElements = els.cardsContainer.querySelectorAll('.option-card');
         cardElements.forEach((cardEl, idx) => {
           cardEl.classList.add('disabled-card', 'cursor-default');
@@ -1120,7 +1403,7 @@
           const footer = cardEl.querySelector('.card-reveal-footer');
 
           if (idx === winnerIdx) {
-            cardEl.classList.remove('border-slate-800');
+            cardEl.classList.remove('border-slate-800', 'border-emerald-400/80');
             cardEl.classList.add('border-emerald-400', 'bg-emerald-950/25', 'shadow-emerald-500/20');
             footer.innerHTML = `
               <span class="font-bold text-emerald-400 uppercase tracking-wider">Winner (+${opt.gainPct.toFixed(1)}%)</span>
@@ -1134,42 +1417,68 @@
               <span class="font-mono-num text-base sm:text-lg font-extrabold text-rose-300">${formatCurrency(opt.finalValue)}</span>
             `;
           } else {
-            cardEl.classList.add('opacity-70');
+            cardEl.classList.add('opacity-80');
             footer.innerHTML = `
               <span class="text-slate-400">+${opt.gainPct.toFixed(1)}% return</span>
               <span class="font-mono-num text-sm sm:text-base font-bold text-slate-300">${formatCurrency(opt.finalValue)}</span>
             `;
           }
         });
-
-        // Populate Reveal Panel
-        renderRevealDrawer(isCorrect, isTimeout, pointsEarned, options, winnerIdx);
       }
 
-      function renderRevealDrawer(isCorrect, isTimeout, pointsEarned, options, winnerIdx) {
+      function renderRevealDrawer(isCorrect, isTimeout, pointsEarned, options, winnerIdx, gapMeta = null) {
         els.revealPanel.classList.remove('hidden');
 
-        if (isCorrect) {
+        if (gapMeta) {
+          const actualStr = `${gapMeta.actualPct.toFixed(2)}%`;
+          const guessStr = `${gapMeta.guessedPct.toFixed(1)}%`;
+          const offByStr = `${gapMeta.absError.toFixed(2)}%`;
+
+          if (isTimeout) {
+            els.revealBadgeIcon.className = 'w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-extrabold text-xl shrink-0';
+            els.revealBadgeIcon.textContent = '⏱';
+            els.revealHeadline.textContent = `Time's Up! Actual Spread: +${actualStr}`;
+            els.revealPointsPill.className = 'font-mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400';
+            els.revealPointsPill.textContent = '+0 pts';
+          } else if (isCorrect) {
+            els.revealBadgeIcon.className = 'w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center font-extrabold text-xl shrink-0';
+            els.revealBadgeIcon.textContent = '✓';
+            els.revealHeadline.textContent = gapMeta.absError <= 0.35
+              ? `Bullseye! Actual Spread: +${actualStr}`
+              : `Great Estimate! Actual: +${actualStr}`;
+            els.revealPointsPill.className = 'font-mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+            els.revealPointsPill.textContent = `+${pointsEarned} pts`;
+          } else {
+            els.revealBadgeIcon.className = 'w-11 h-11 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center font-extrabold text-xl shrink-0';
+            els.revealBadgeIcon.textContent = '≈';
+            els.revealHeadline.textContent = `Actual Spread: +${actualStr} (You guessed ${guessStr})`;
+            els.revealPointsPill.className = 'font-mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
+            els.revealPointsPill.textContent = `Off by ${offByStr}`;
+          }
+
+          els.revealInsightText.textContent = `You guessed ${guessStr} vs. actual +${actualStr} (within ±${gapMeta.tolerance.toFixed(1)}% counts). ` + buildInsightExplanation(options, winnerIdx);
+        } else if (isCorrect) {
           els.revealBadgeIcon.className = 'w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center font-extrabold text-xl shrink-0';
           els.revealBadgeIcon.textContent = '✓';
           els.revealHeadline.textContent = state.session.streak >= 3 ? `${state.session.streak}x Streak! Nailed It` : 'Spot On!';
           els.revealPointsPill.className = 'font-mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
           els.revealPointsPill.textContent = `+${pointsEarned} pts`;
+          els.revealInsightText.textContent = buildInsightExplanation(options, winnerIdx);
         } else if (isTimeout) {
           els.revealBadgeIcon.className = 'w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-extrabold text-xl shrink-0';
           els.revealBadgeIcon.textContent = '⏱';
           els.revealHeadline.textContent = "Time's Up!";
           els.revealPointsPill.className = 'font-mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400';
           els.revealPointsPill.textContent = '+0 pts';
+          els.revealInsightText.textContent = buildInsightExplanation(options, winnerIdx);
         } else {
           els.revealBadgeIcon.className = 'w-11 h-11 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center font-extrabold text-xl shrink-0';
           els.revealBadgeIcon.textContent = '✕';
           els.revealHeadline.textContent = 'Compounding Twist!';
           els.revealPointsPill.className = 'font-mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
           els.revealPointsPill.textContent = 'Streak Reset';
+          els.revealInsightText.textContent = buildInsightExplanation(options, winnerIdx);
         }
-
-        els.revealInsightText.textContent = buildInsightExplanation(options, winnerIdx);
 
         // Render scaled visual comparison bars
         const maxVal = Math.max(...options.map(o => o.finalValue));
@@ -1262,6 +1571,32 @@
       // ==========================================
       // 9. NAVIGATION & KEYBOARD SHORTCUTS
       // ==========================================
+      // 9. NAVIGATION, GAP CONTROLS & KEYBOARD SHORTCUTS
+      // ==========================================
+      els.gapGuessSlider.addEventListener('input', () => {
+        els.gapGuessInput.value = els.gapGuessSlider.value;
+      });
+
+      els.gapGuessInput.addEventListener('input', () => {
+        const val = parseFloat(els.gapGuessInput.value);
+        if (!isNaN(val)) {
+          els.gapGuessSlider.value = Math.min(60, Math.max(0, val));
+        }
+      });
+
+      els.gapQuickPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          sfx.click();
+          const val = pill.dataset.val;
+          els.gapGuessInput.value = val;
+          els.gapGuessSlider.value = Math.min(60, parseFloat(val));
+        });
+      });
+
+      els.submitGapGuessBtn.addEventListener('click', () => {
+        handleGapSubmission(false);
+      });
+
       els.startGameBtn.addEventListener('click', startSession);
       els.nextRoundBtn.addEventListener('click', () => {
         sfx.click();
@@ -1290,6 +1625,14 @@
         if (els.gameScreen.classList.contains('hidden')) return;
 
         if (state.session.roundActive) {
+          if (state.settings.gameMode === 'gap') {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleGapSubmission(false);
+            }
+            return;
+          }
+
           const count = state.session.currentOptions.length;
           if (e.key === '1' || e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
             e.preventDefault();
